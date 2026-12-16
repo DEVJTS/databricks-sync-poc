@@ -1,0 +1,40 @@
+name: DEV to SIT Sync
+
+on:
+  push:
+    branches:
+      - develop
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create Pull Request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --base sit \
+            --head develop \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')
+
+          if [ -n "$existing" ]; then
+            echo "PR #$existing already exists"
+          else
+            gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base sit \
+              --head develop \
+              --title "Sync DEV to SIT" \
+              --body "Promote DEV changes to simulated SIT."
+          fi
